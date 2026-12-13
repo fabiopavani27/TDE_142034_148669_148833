@@ -23,19 +23,19 @@ class Gestor:
             self.lista_resultados = dados[2]
             print("Datasets carregados com sucesso!")
 
-        input("\nPrima Enter para continuar...")
+        input("\nClique Enter para continuar...")
 
     # Lista todos os alunos ou filtra por turma, ordenados por nome
     def listar_alunos(self):
         if len(self.lista_alunos) == 0:
             print("Não existem alunos carregados.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         print("\n--- LISTAR ALUNOS ---")
         print("1 - Todos os alunos")
         print("2 - Filtrar por turma")
-        opcao = input("Escolha uma opcao: ").strip()
+        opcao = input("Escolha uma opção: ").strip()
 
         # Copia a lista e ordena alfabeticamente pelo nome (sem lambda)
         alunos_ordenados = list(self.lista_alunos)
@@ -73,7 +73,7 @@ class Gestor:
         else:
             print("Opção inválida.")
 
-        input("\nPrima Enter para voltar ao menu:")
+        input("\nClique Enter para voltar ao menu:")
 
     # Função auxiliar simples para ordenar alunos pelo nome
     def _chave_nome_aluno(self, aluno):
@@ -143,7 +143,7 @@ class Gestor:
 
         if aluno is None:
             print("Erro: O código do aluno não existe.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         print("\nCONSULTAR ALUNO")
@@ -190,7 +190,7 @@ class Gestor:
             print(f"Classificação média: {indicadores['classificação_média']:.2f} (0 a 100)")
 
         print(f"Tempo total de participação: {indicadores['tempo_total']:.2f} min")
-        input("\nPrima Enter para continuar...")
+        input("\nClique Enter para continuar...")
 
     # Compara os indicadores de dois alunos distintos
     def comparar_alunos(self):
@@ -199,7 +199,7 @@ class Gestor:
 
         if codigo_1 == codigo_2:
             print("Erro: Escolha dois alunos diferentes.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         aluno_1 = self._encontrar_aluno(codigo_1)
@@ -207,7 +207,7 @@ class Gestor:
 
         if aluno_1 is None or aluno_2 is None:
             print("Erro: Um ou ambos os códigos de aluno não existem.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         ind_1 = self.calcular_indicadores(codigo_1)
@@ -250,7 +250,7 @@ class Gestor:
                 print("  => Empate (valores iguais).")
             print()
 
-        input("\nPrima Enter para continuar...")
+        input("\nClique Enter para continuar...")
 
     # Valida se o valor objetivo e coerente com o indicador escolhido
     def _valor_objetivo_valido(self, indicador, valor):
@@ -266,18 +266,18 @@ class Gestor:
         codigo = input("Código da meta: ").strip()
         if codigo == "":
             print("Erro: O código da meta não pode estar vazio.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         if self._encontrar_meta(codigo) is not None:
             print("Erro: Já existe uma meta com esse código.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         nome = input("Nome da meta: ").strip()
         if nome == "":
             print("Erro: O nome da meta não pode estar vazio.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         indicadores_validos = ["taxa_conclusão", "classificação_média", "tempo_total"]
@@ -285,44 +285,44 @@ class Gestor:
         indicador = input("Indicador: ").strip()
         if indicador not in indicadores_validos:
             print("Erro: Indicador inválido.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         relacoes_validas = [">", "<", "==", ">=", "<="]
         relacao = input("Relação (>, <, ==, >=, <=): ").strip()
         if relacao not in relacoes_validas:
             print("Erro: Relação inválida.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         try:
             valor = float(input("Valor objetivo: ").strip())
         except ValueError:
             print("Erro: Valor objetivo tem de ser numérico.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         if not self._valor_objetivo_valido(indicador, valor):
             print("Erro: Valor objetivo fora do intervalo permitido para o indicador.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         nova_meta = Meta(codigo, nome, indicador, valor, relacao)
         self.lista_metas.append(nova_meta)
         print("Meta criada com sucesso!")
-        input("\nPrima Enter para continuar...")
+        input("\nClique Enter para continuar...")
 
     # Lista todas as metas criadas pela ordem de criação
     def listar_metas(self):
         if len(self.lista_metas) == 0:
             print("Não existem metas criadas.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         print("\n--- LISTA DE METAS ---")
         for meta in self.lista_metas:
             print(meta)
-        input("\nPrima Enter para continuar...")
+        input("\nClique Enter para continuar...")
 
     # Edita uma meta existente mantendo o código e aplicando as validações
     def editar_meta(self):
@@ -331,7 +331,7 @@ class Gestor:
 
         if meta is None:
             print("Erro: Meta não encontrada.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         print(f"A editar meta: {meta.get_codigo_meta()} - {meta.get_nome()}")
@@ -368,7 +368,7 @@ class Gestor:
                 print("Valor inválido; mantido o anterior.")
 
         print("Meta atualizada com sucesso!")
-        input("\nPrima Enter para continuar...")
+        input("\nClique Enter para continuar...")
 
     # Apaga uma meta e mostra as restantes
     def apagar_meta(self):
@@ -377,7 +377,7 @@ class Gestor:
 
         if meta is None:
             print("Erro: Meta não encontrada.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         self.lista_metas.remove(meta)
@@ -390,18 +390,18 @@ class Gestor:
             for m in self.lista_metas:
                 print(m)
 
-        input("\nPrima Enter para continuar...")
+        input("\nClique Enter para continuar...")
 
     # Lista os alunos que cumprem uma meta selecionada
     def visualizar_alunos_cumprem_meta(self):
         if len(self.lista_alunos) == 0:
             print("Aviso: É necessário carregar os dados primeiro.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         if len(self.lista_metas) == 0:
             print("Não existem metas criadas.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         codigo = input("Código da meta: ").strip()
@@ -409,7 +409,7 @@ class Gestor:
 
         if meta is None:
             print("Erro: Meta não encontrada.")
-            input("\nPrima Enter para continuar...")
+            input("\nClique Enter para continuar...")
             return
 
         cumprem = []
@@ -445,4 +445,4 @@ class Gestor:
 
         print(f"\nTotal de alunos que cumprem: {len(cumprem)}")
         print(f"Alunos sem dados no indicador: {sem_dados}")
-        input("\nPrima Enter para continuar...")
+        input("\nClique Enter para continuar...")

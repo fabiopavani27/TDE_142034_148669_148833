@@ -50,7 +50,7 @@ def executar_menu():
             print("A sair do programa. Até logo!")
             break
         else:
-            print("Opcao inválida. Tente novamente.")
+            print("Opção inválida. Tente novamente.")
 
 
 if __name__ == "__main__":
