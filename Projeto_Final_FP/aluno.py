@@ -1,11 +1,11 @@
-
 class Aluno:
-
+    # Construtor da classe Aluno
     def __init__(self, codigo_aluno, nome, turma):
         self.codigo_aluno = codigo_aluno
         self.nome = nome
         self.turma = turma
 
+    # Getters (consultar dados do aluno)
     def get_codigo_aluno(self):
         return self.codigo_aluno
 
@@ -15,11 +15,13 @@ class Aluno:
     def get_turma(self):
         return self.turma
 
-    def set_nome(self, nome):
-        self.nome = nome
+    # Setters (alterar dados do aluno)
+    def set_nome(self, novo_nome):
+        self.nome = novo_nome
 
-    def set_turma(self, turma):
-        self.turma = turma
+    def set_turma(self, nova_turma):
+        self.turma = nova_turma
 
+    # Representação em texto do aluno
     def __str__(self):
-        return self.codigo_aluno + " - " + self.nome + " - " + self.turma
+        return f"{self.codigo_aluno} - {self.nome} - {self.turma}"

@@ -1,25 +1,33 @@
 from gestorDados import GestorDados
 from meta import Meta
 
+
 class Gestor:
+    # Inicializa as listas principais da aplicação
     def __init__(self):
         self.lista_alunos = []
         self.lista_atividades = []
         self.lista_resultados = []
         self.lista_metas = []
 
+    # Carrega os três ficheiros CSV e substitui os dados anteriores apenas se correr bem
     def carregar_datasets(self):
         gd = GestorDados()
         dados = gd.carregar_datasets()
-        if dados is not None:
-            self.lista_alunos, self.lista_atividades, self.lista_resultados = dados
-            print("Datasets carregados com sucesso!")
+
+        if dados is None:
+            print("Falha ao carregar os datasets. Os dados anteriores (se existirem) foram mantidos.")
         else:
-            print("Falha ao carregar os datasets.")
+            self.lista_alunos = dados[0]
+            self.lista_atividades = dados[1]
+            self.lista_resultados = dados[2]
+            print("Datasets carregados com sucesso!")
+
         input("\nPrima Enter para continuar...")
 
+    # Lista todos os alunos ou filtra por turma, ordenados por nome
     def listar_alunos(self):
-        if not self.lista_alunos:
+        if len(self.lista_alunos) == 0:
             print("Não existem alunos carregados.")
             input("\nPrima Enter para continuar...")
             return
@@ -27,266 +35,414 @@ class Gestor:
         print("\n--- LISTAR ALUNOS ---")
         print("1 - Todos os alunos")
         print("2 - Filtrar por turma")
-        opcao = input("Escolha uma opção: ").strip()
+        opcao = input("Escolha uma opcao: ").strip()
 
-        # Ordenar por ordem alfabética do nome (RF2)
-        alunos_ordenados = sorted(self.lista_alunos, key=lambda a: a.get_nome())
+        # Copia a lista e ordena alfabeticamente pelo nome (sem lambda)
+        alunos_ordenados = list(self.lista_alunos)
+        alunos_ordenados.sort(key=self._chave_nome_aluno)
 
-        if opcao == '2':
-            turmas = sorted(list(set(a.get_turma() for a in self.lista_alunos)))
-            print(f"Turmas disponíveis: {', '.join(turmas)}")
-            turma_sel = input("Turma selecionada: ").strip()
-            filtrados = [a for a in alunos_ordenados if a.get_turma().lower() == turma_sel.lower()]
-            
-            print(f"\nCÓDIGO\tNOME\t\tTURMA")
-            for a in filtrados:
-                print(f"{a.get_codigo_aluno()}\t{a.get_nome()}\t{a.get_turma()}")
-            print(f"Total de alunos listados: {len(filtrados)}")
-        else:
-            print(f"\nCÓDIGO\tNOME\t\tTURMA")
-            for a in alunos_ordenados:
-                print(f"{a.get_codigo_aluno()}\t{a.get_nome()}\t{a.get_turma()}")
+        if opcao == "2":
+            turmas_disponiveis = []
+            for aluno in alunos_ordenados:
+                turma = aluno.get_turma()
+                if turma not in turmas_disponiveis:
+                    turmas_disponiveis.append(turma)
+            turmas_disponiveis.sort()
+
+            print("Turmas disponíveis:", ", ".join(turmas_disponiveis))
+            turma_escolhida = input("Turma selecionada: ").strip()
+
+            alunos_filtrados = []
+            for aluno in alunos_ordenados:
+                if aluno.get_turma().lower() == turma_escolhida.lower():
+                    alunos_filtrados.append(aluno)
+
+            if len(alunos_filtrados) == 0:
+                print("Não existem alunos nessa turma.")
+            else:
+                print("\nCODIGO\tNOME\t\tTURMA")
+                for aluno in alunos_filtrados:
+                    print(f"{aluno.get_codigo_aluno()}\t{aluno.get_nome()}\t{aluno.get_turma()}")
+            print(f"Total de alunos listados: {len(alunos_filtrados)}")
+
+        elif opcao == "1":
+            print("\nCODIGO\tNOME\t\tTURMA")
+            for aluno in alunos_ordenados:
+                print(f"{aluno.get_codigo_aluno()}\t{aluno.get_nome()}\t{aluno.get_turma()}")
             print(f"Total de alunos listados: {len(alunos_ordenados)}")
-        
-        input("\nPrima Enter para voltar à listagem:")
+        else:
+            print("Opção inválida.")
 
+        input("\nPrima Enter para voltar ao menu:")
+
+    # Função auxiliar simples para ordenar alunos pelo nome
+    def _chave_nome_aluno(self, aluno):
+        return aluno.get_nome().lower()
+
+    # Procura um aluno pelo código na lista de alunos
+    def _encontrar_aluno(self, codigo_aluno):
+        for aluno in self.lista_alunos:
+            if aluno.get_codigo_aluno() == codigo_aluno:
+                return aluno
+        return None
+
+    # Procura uma meta pelo código na lista de metas
+    def _encontrar_meta(self, codigo_meta):
+        for meta in self.lista_metas:
+            if meta.get_codigo_meta() == codigo_meta:
+                return meta
+        return None
+
+    # Calcula taxa de conclusão, classificação média e tempo total de um aluno
     def calcular_indicadores(self, codigo_aluno):
         total_atividades = len(self.lista_atividades)
-        resultados_aluno = [r for r in self.lista_resultados if r.get_codigo_aluno() == codigo_aluno]
+        resultados_aluno = []
+
+        for resultado in self.lista_resultados:
+            if resultado.get_codigo_aluno() == codigo_aluno:
+                resultados_aluno.append(resultado)
 
         # 1. Taxa de conclusão (%)
         if total_atividades == 0:
             taxa_conclusao = None
         else:
-            concluidas = sum(1 for r in resultados_aluno if r.get_estado() == 'concluida')
+            concluidas = 0
+            for resultado in resultados_aluno:
+                if resultado.get_estado() == "concluida":
+                    concluidas += 1
             taxa_conclusao = (concluidas / total_atividades) * 100
 
-        # 2. Classificação média (0 a 100)
-        notas_validas = [r.get_classificacao() for r in resultados_aluno if r.get_estado() == 'concluida' and r.get_classificacao() is not None]
-        if len(notas_validas) == 0:
+        # 2. Classificação média (0 a 100) apenas de atividades concluídas com nota
+        soma_notas = 0.0
+        qtd_notas = 0
+        for resultado in resultados_aluno:
+            if resultado.get_estado() == "concluida" and resultado.get_classificacao() is not None:
+                soma_notas += resultado.get_classificacao()
+                qtd_notas += 1
+
+        if qtd_notas == 0:
             classificacao_media = None
         else:
-            classificacao_media = sum(notas_validas) / len(notas_validas)
+            classificacao_media = soma_notas / qtd_notas
 
-        # 3. Tempo total (minutos)
-        tempo_total = sum(r.get_tempo_gasto_min() for r in resultados_aluno)
+        # 3. Tempo total de participação (minutos), incluindo em_curso
+        tempo_total = 0.0
+        for resultado in resultados_aluno:
+            tempo_total += resultado.get_tempo_gasto_min()
 
         return {
-            'taxa_conclusao': taxa_conclusao,
-            'classificacao_media': classificacao_media,
-            'tempo_total': tempo_total
+            "taxa_conclusão": taxa_conclusao,
+            "classificação_média": classificacao_media,
+            "tempo_total": tempo_total,
         }
 
+    # Consulta dados, atividades e indicadores de um aluno
     def consultar_aluno(self):
         codigo = input("Introduza o código do aluno: ").strip()
-        aluno = next((a for a in self.lista_alunos if a.get_codigo_aluno() == codigo), None)
-        
-        if not aluno:
+        aluno = self._encontrar_aluno(codigo)
+
+        if aluno is None:
             print("Erro: O código do aluno não existe.")
             input("\nPrima Enter para continuar...")
             return
 
-        print(f"\nCONSULTAR ALUNO")
+        print("\nCONSULTAR ALUNO")
         print(f"Código: {aluno.get_codigo_aluno()}")
         print(f"Nome: {aluno.get_nome()} | Turma: {aluno.get_turma()}\n")
-        
-        print(f"{'ATIVIDADE':<25} {'ESTADO':<15} {'NOTA':<8} {'TEMPO (min)':<12}")
-        for ativ in self.lista_atividades:
-            res = next((r for r in self.lista_resultados if r.get_codigo_aluno() == codigo and r.get_codigo_atividade() == ativ.get_codigo_atividade()), None)
-            
-            if not res:
-                estado = "não iniciada"
-                nota = "-"
-                tempo = "-"
-            else:
-                estado = res.get_estado()
-                nota = str(res.get_classificacao()) if res.get_classificacao() is not None else "-"
-                tempo = str(res.get_tempo_gasto_min())
-                
-            print(f"{ativ.get_codigo_atividade()} {ativ.get_titulo():<20} {estado:<15} {nota:<8} {tempo:<12}")
 
-        inds = self.calcular_indicadores(codigo)
+        print(f"{'ATIVIDADE':<25} {'ESTADO':<15} {'NOTA':<8} {'TEMPO (min)':<12}")
+        for atividade in self.lista_atividades:
+            resultado_encontrado = None
+            for resultado in self.lista_resultados:
+                if (
+                    resultado.get_codigo_aluno() == codigo
+                    and resultado.get_codigo_atividade() == atividade.get_codigo_atividade()
+                ):
+                    resultado_encontrado = resultado
+                    break
+
+            if resultado_encontrado is None:
+                estado = "não iniciada"
+                nota_texto = "-"
+                tempo_texto = "-"
+            else:
+                estado = resultado_encontrado.get_estado()
+                if resultado_encontrado.get_classificacao() is None:
+                    nota_texto = "-"
+                else:
+                    nota_texto = str(resultado_encontrado.get_classificacao())
+                tempo_texto = str(resultado_encontrado.get_tempo_gasto_min())
+
+            descricao_atividade = f"{atividade.get_codigo_atividade()} {atividade.get_titulo()}"
+            print(f"{descricao_atividade:<25} {estado:<15} {nota_texto:<8} {tempo_texto:<12}")
+
+        indicadores = self.calcular_indicadores(codigo)
         print("\nINDICADORES")
-        taxa_str = f"{inds['taxa_conclusao']:.2f}%" if inds['taxa_conclusao'] is not None else "sem dados"
-        media_str = f"{inds['classificacao_media']:.2f} (0 a 100)" if inds['classificacao_media'] is not None else "sem dados"
-        tempo_str = f"{inds['tempo_total']:.2f} min"
-        
-        print(f"Taxa de conclusão: {taxa_str}")
-        print(f"Classificação média: {media_str}")
-        print(f"Tempo total de participação: {tempo_str}")
+
+        if indicadores["taxa_conclusão"] is None:
+            print("Taxa de conclusão: sem dados")
+        else:
+            print(f"Taxa de conclusão: {indicadores['taxa_conclusão']:.2f}%")
+
+        if indicadores["classificação_média"] is None:
+            print("Classificação média: sem dados")
+        else:
+            print(f"Classificação média: {indicadores['classificação_média']:.2f} (0 a 100)")
+
+        print(f"Tempo total de participação: {indicadores['tempo_total']:.2f} min")
         input("\nPrima Enter para continuar...")
 
+    # Compara os indicadores de dois alunos distintos
     def comparar_alunos(self):
-        c1 = input("Código do primeiro aluno: ").strip()
-        c2 = input("Código do segundo aluno: ").strip()
-        
-        a1 = next((a for a in self.lista_alunos if a.get_codigo_aluno() == c1), None)
-        a2 = next((a for a in self.lista_alunos if a.get_codigo_aluno() == c2), None)
-        
-        if not a1 or not a2:
+        codigo_1 = input(" Código do primeiro aluno: ").strip()
+        codigo_2 = input(" Código do segundo aluno: ").strip()
+
+        if codigo_1 == codigo_2:
+            print("Erro: Escolha dois alunos diferentes.")
+            input("\nPrima Enter para continuar...")
+            return
+
+        aluno_1 = self._encontrar_aluno(codigo_1)
+        aluno_2 = self._encontrar_aluno(codigo_2)
+
+        if aluno_1 is None or aluno_2 is None:
             print("Erro: Um ou ambos os códigos de aluno não existem.")
             input("\nPrima Enter para continuar...")
             return
 
-        ind1 = self.calcular_indicadores(c1)
-        ind2 = self.calcular_indicadores(c2)
+        ind_1 = self.calcular_indicadores(codigo_1)
+        ind_2 = self.calcular_indicadores(codigo_2)
 
-        print(f"\nCOMPARAÇÃO DE ALUNOS: {a1.get_nome()} vs {a2.get_nome()}")
+        print(f"\nCOMPARAÇÃO DE ALUNOS: {aluno_1.get_nome()} vs {aluno_2.get_nome()}")
         print("-" * 50)
-        
-        for indicador, nome_bonito in [('taxa_conclusao', 'Taxa de Conclusão (%)'), 
-                                      ('classificacao_media', 'Classificação Média'), 
-                                      ('tempo_total', 'Tempo Total (min)')]:
-            v1 = ind1[indicador]
-            v2 = ind2[indicador]
-            
-            s1 = f"{v1:.2f}" if v1 is not None else "sem dados"
-            s2 = f"{v2:.2f}" if v2 is not None else "sem dados"
-            
-            print(f"{nome_bonito}:")
-            print(f"  - {a1.get_nome()}: {s1}")
-            print(f"  - {a2.get_nome()}: {s2}")
-            
-            if v1 is not None and v2 is not None:
-                if v1 > v2:
-                    print(f"  => Maior valor: {a1.get_nome()}")
-                elif v2 > v1:
-                    print(f"  => Maior valor: {a2.get_nome()}")
-                else:
-                    print("  => Valores iguais.")
+
+        pares_indicadores = [
+            ("taxa_conclusão", "Taxa de Conclusão (%)"),
+            ("classificação_média", "Classificação Média (0 a 100)"),
+            ("tempo_total", "Tempo Total (min)"),
+        ]
+
+        for chave, rotulo in pares_indicadores:
+            valor_1 = ind_1[chave]
+            valor_2 = ind_2[chave]
+
+            if valor_1 is None:
+                texto_1 = "sem dados"
             else:
-                print("  => Comparação indisponível (falta de dados).")
+                texto_1 = f"{valor_1:.2f}"
+
+            if valor_2 is None:
+                texto_2 = "sem dados"
+            else:
+                texto_2 = f"{valor_2:.2f}"
+
+            print(f"{rotulo}:")
+            print(f"  - {aluno_1.get_nome()}: {texto_1}")
+            print(f"  - {aluno_2.get_nome()}: {texto_2}")
+
+            if valor_1 is None or valor_2 is None:
+                print("  => Sem dados suficientes para comparar.")
+            elif valor_1 > valor_2:
+                print(f"  => Maior valor: {aluno_1.get_nome()}")
+            elif valor_2 > valor_1:
+                print(f"  => Maior valor: {aluno_2.get_nome()}")
+            else:
+                print("  => Empate (valores iguais).")
             print()
+
         input("\nPrima Enter para continuar...")
 
+    # Valida se o valor objetivo e coerente com o indicador escolhido
+    def _valor_objetivo_valido(self, indicador, valor):
+        if indicador in ["taxa_conclusão", "classificação_média"]:
+            return 0 <= valor <= 100
+        elif indicador == "tempo_total":
+            return valor >= 0
+        return False
+
+    # Cria uma nova meta de aprendizagem com validações
     def criar_meta(self):
         print("\n--- CRIAR META DE APRENDIZAGEM ---")
         codigo = input("Código da meta: ").strip()
-        if any(m.get_codigo_meta() == codigo for m in self.lista_metas) or codigo == "":
-            print("Erro: Código inválido ou já existente.")
+        if codigo == "":
+            print("Erro: O código da meta não pode estar vazio.")
             input("\nPrima Enter para continuar...")
             return
-            
+
+        if self._encontrar_meta(codigo) is not None:
+            print("Erro: Já existe uma meta com esse código.")
+            input("\nPrima Enter para continuar...")
+            return
+
         nome = input("Nome da meta: ").strip()
         if nome == "":
-            print("Erro: Nome obrigatório.")
+            print("Erro: O nome da meta não pode estar vazio.")
             input("\nPrima Enter para continuar...")
             return
-            
-        print("Indicadores permitidos: taxa_conclusao, classificacao_media, tempo_total")
+
+        indicadores_validos = ["taxa_conclusão", "classificação_média", "tempo_total"]
+        print("Indicadores válidos: taxa_conclusão, classificação_média, tempo_total")
         indicador = input("Indicador: ").strip()
-        if indicador not in ['taxa_conclusao', 'classificacao_media', 'tempo_total']:
+        if indicador not in indicadores_validos:
             print("Erro: Indicador inválido.")
             input("\nPrima Enter para continuar...")
             return
-            
+
+        relacoes_validas = [">", "<", "==", ">=", "<="]
         relacao = input("Relação (>, <, ==, >=, <=): ").strip()
-        if relacao not in ['>', '<', '==', '>=', '<=']:
+        if relacao not in relacoes_validas:
             print("Erro: Relação inválida.")
             input("\nPrima Enter para continuar...")
             return
-            
+
         try:
             valor = float(input("Valor objetivo: ").strip())
-            if indicador in ['taxa_conclusao', 'classificacao_media'] and not (0 <= valor <= 100):
-                raise ValueError()
-            if indicador == 'tempo_total' and valor < 0:
-                raise ValueError()
         except ValueError:
-            print("Erro: Valor objetivo inválido.")
+            print("Erro: Valor objetivo tem de ser numérico.")
             input("\nPrima Enter para continuar...")
             return
 
-        meta = Meta(codigo, nome, indicador, valor, relacao)
-        self.lista_metas.append(meta)
+        if not self._valor_objetivo_valido(indicador, valor):
+            print("Erro: Valor objetivo fora do intervalo permitido para o indicador.")
+            input("\nPrima Enter para continuar...")
+            return
+
+        nova_meta = Meta(codigo, nome, indicador, valor, relacao)
+        self.lista_metas.append(nova_meta)
         print("Meta criada com sucesso!")
         input("\nPrima Enter para continuar...")
 
+    # Lista todas as metas criadas pela ordem de criação
     def listar_metas(self):
-        if not self.lista_metas:
+        if len(self.lista_metas) == 0:
             print("Não existem metas criadas.")
             input("\nPrima Enter para continuar...")
             return
+
         print("\n--- LISTA DE METAS ---")
-        for m in self.lista_metas:
-            print(m)
+        for meta in self.lista_metas:
+            print(meta)
         input("\nPrima Enter para continuar...")
 
+    # Edita uma meta existente mantendo o código e aplicando as validações
     def editar_meta(self):
         codigo = input("Código da meta a editar: ").strip()
-        meta = next((m for m in self.lista_metas if m.get_codigo_meta() == codigo), None)
-        if not meta:
+        meta = self._encontrar_meta(codigo)
+
+        if meta is None:
             print("Erro: Meta não encontrada.")
             input("\nPrima Enter para continuar...")
             return
-            
-        print(f"A editar meta: {meta.get_nome()}")
+
+        print(f"A editar meta: {meta.get_codigo_meta()} - {meta.get_nome()}")
+
         novo_nome = input(f"Novo nome [{meta.get_nome()}]: ").strip()
-        if novo_nome:
+        if novo_nome != "":
             meta.set_nome(novo_nome)
-            
-        print("Indicadores: taxa_conclusao, classificacao_media, tempo_total")
-        novo_ind = input(f"Novo indicador [{meta.get_indicador()}]: ").strip()
-        if novo_ind in ['taxa_conclusao', 'classificacao_media', 'tempo_total']:
-            meta.set_indicador(novo_ind)
-            
-        nova_rel = input(f"Nova relação [{meta.get_relacao()}]: ").strip()
-        if nova_rel in ['>', '<', '==', '>=', '<=']:
-            meta.set_relacao(nova_rel)
-            
-        try:
-            val_str = input(f"Novo valor objetivo [{meta.get_valor_objetivo()}]: ").strip()
-            if val_str:
-                meta.set_valor_objetivo(float(val_str))
-        except ValueError:
-            print("Valor inválido ignorado, mantido o anterior.")
-            
+
+        indicadores_validos = ["taxa_conclusão", "classificação_média", "tempo_total"]
+        novo_indicador = input(f"Novo indicador [{meta.get_indicador()}]: ").strip()
+        if novo_indicador != "":
+            if novo_indicador in indicadores_validos:
+                meta.set_indicador(novo_indicador)
+            else:
+                print("Indicador inválido; mantido o anterior.")
+
+        relacoes_validas = [">", "<", "==", ">=", "<="]
+        nova_relacao = input(f"Nova relação [{meta.get_relacao()}]: ").strip()
+        if nova_relacao != "":
+            if nova_relacao in relacoes_validas:
+                meta.set_relacao(nova_relacao)
+            else:
+                print("Relação inválida; mantida a anterior.")
+
+        valor_texto = input(f"Novo valor objetivo [{meta.get_valor_objetivo()}]: ").strip()
+        if valor_texto != "":
+            try:
+                novo_valor = float(valor_texto)
+                if self._valor_objetivo_valido(meta.get_indicador(), novo_valor):
+                    meta.set_valor_objetivo(novo_valor)
+                else:
+                    print("Valor fora do intervalo válido para o indicador; mantido o anterior.")
+            except ValueError:
+                print("Valor inválido; mantido o anterior.")
+
         print("Meta atualizada com sucesso!")
         input("\nPrima Enter para continuar...")
 
+    # Apaga uma meta e mostra as restantes
     def apagar_meta(self):
         codigo = input("Código da meta a apagar: ").strip()
-        meta = next((m for m in self.lista_metas if m.get_codigo_meta() == codigo), None)
-        if not meta:
+        meta = self._encontrar_meta(codigo)
+
+        if meta is None:
             print("Erro: Meta não encontrada.")
             input("\nPrima Enter para continuar...")
             return
+
         self.lista_metas.remove(meta)
         print("Meta apagada com sucesso.")
+
+        if len(self.lista_metas) == 0:
+            print("Não restam metas.")
+        else:
+            print("\n--- METAS RESTANTES ---")
+            for m in self.lista_metas:
+                print(m)
+
         input("\nPrima Enter para continuar...")
 
+    # Lista os alunos que cumprem uma meta selecionada
     def visualizar_alunos_cumprem_meta(self):
-        if not self.lista_metas:
+        if len(self.lista_alunos) == 0:
+            print("Aviso: É necessário carregar os dados primeiro.")
+            input("\nPrima Enter para continuar...")
+            return
+
+        if len(self.lista_metas) == 0:
             print("Não existem metas criadas.")
             input("\nPrima Enter para continuar...")
             return
-            
+
         codigo = input("Código da meta: ").strip()
-        meta = next((m for m in self.lista_metas if m.get_codigo_meta() == codigo), None)
-        if not meta:
+        meta = self._encontrar_meta(codigo)
+
+        if meta is None:
             print("Erro: Meta não encontrada.")
             input("\nPrima Enter para continuar...")
             return
 
         cumprem = []
         sem_dados = 0
+        indicador = meta.get_indicador()
 
         for aluno in self.lista_alunos:
-            inds = self.calcular_indicadores(aluno.get_codigo_aluno())
-            val = inds[meta.get_indicador()]
-            
-            if val is None:
+            indicadores = self.calcular_indicadores(aluno.get_codigo_aluno())
+            valor = indicadores[indicador]
+
+            if valor is None:
                 sem_dados += 1
             else:
-                if meta.cumprida(val):
-                    cumprem.append((aluno, val))
+                if meta.cumprida(valor):
+                    cumprem.append((aluno, valor))
+
+        if indicador == "taxa_conclusão":
+            unidade = "%"
+        elif indicador == "classificação_média":
+            unidade = "pontos (0 a 100)"
+        else:
+            unidade = "min"
 
         print(f"\nALUNOS QUE CUMPREM A META {meta.get_codigo_meta()}")
-        print(f"Condição: {meta.get_indicador()} {meta.get_relacao()} {meta.get_valor_objetivo()}")
-        print(f"\nCÓDIGO\tNOME\t\tTURMA\tVALOR")
-        for aluno, val in cumprem:
-            print(f"{aluno.get_codigo_aluno()}\t{aluno.get_nome()}\t{aluno.get_turma()}\t{val:.2f}")
-            
+        print(f"Condição: {indicador} {meta.get_relacao()} {meta.get_valor_objetivo()} ({unidade})")
+
+        if len(cumprem) == 0:
+            print("\nNenhum aluno cumpre esta meta.")
+        else:
+            print("\nCODIGO\tNOME\t\tTURMA\tVALOR")
+            for aluno, valor in cumprem:
+                print(f"{aluno.get_codigo_aluno()}\t{aluno.get_nome()}\t{aluno.get_turma()}\t{valor:.2f} {unidade}")
+
         print(f"\nTotal de alunos que cumprem: {len(cumprem)}")
         print(f"Alunos sem dados no indicador: {sem_dados}")
         input("\nPrima Enter para continuar...")

@@ -1,16 +1,13 @@
-
 class Resultado:
-
-    def __init__(self, codigo_aluno, codigo_atividade,
-                 estado, classificacao, tempo_gasto_min):
-
+    # Construtor da classe Resultado
+    def __init__(self, codigo_aluno, codigo_atividade, estado, classificacao, tempo_gasto_min):
         self.codigo_aluno = codigo_aluno
         self.codigo_atividade = codigo_atividade
         self.estado = estado
         self.classificacao = classificacao
         self.tempo_gasto_min = tempo_gasto_min
 
-    # Métodos para consultar os atributos
+    # Getters (consultar dados do resultado)
     def get_codigo_aluno(self):
         return self.codigo_aluno
 
@@ -26,17 +23,25 @@ class Resultado:
     def get_tempo_gasto_min(self):
         return self.tempo_gasto_min
 
-    # Métodos para alterar os atributos
-    def set_estado(self, estado):
-        self.estado = estado
+    # Setters (alterar dados do resultado)
+    def set_estado(self, novo_estado):
+        self.estado = novo_estado
 
-    def set_classificacao(self, classificacao):
-        self.classificacao = classificacao
+    def set_classificacao(self, nova_classificacao):
+        self.classificacao = nova_classificacao
 
-    def set_tempo_gasto_min(self, tempo):
-        self.tempo_gasto_min = tempo
+    def set_tempo_gasto_min(self, novo_tempo):
+        self.tempo_gasto_min = novo_tempo
 
-    # Representação do resultado
+    # Representação em texto do resultado
     def __str__(self):
-        nota_str = str(self.classificacao) if self.classificacao is not None else "-"
-        return f"Aluno: {self.codigo_aluno} | Atividade: {self.codigo_atividade} | Estado: {self.estado} | Nota: {nota_str} | Tempo: {self.tempo_gasto_min} minutos"
+        if self.classificacao is None:
+            nota_texto = "-"
+        else:
+            nota_texto = str(self.classificacao)
+
+        return (
+            f"Aluno: {self.codigo_aluno} | Atividade: {self.codigo_atividade} | "
+            f"Estado: {self.estado} | Nota: {nota_texto} | "
+            f"Tempo: {self.tempo_gasto_min} min"
+        )
